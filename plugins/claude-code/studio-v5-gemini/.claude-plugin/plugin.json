@@ -1,0 +1,17 @@
+{
+  "name": "studio-v5-gemini",
+  "version": "0.1.0",
+  "description": "Connect to Disposabl Studio via MCP and bundled skills.",
+  "author": {
+    "name": "Disposabl Studio",
+    "url": "https://studio-v5-gemini.disposabl.xyz"
+  },
+  "homepage": "https://studio-v5-gemini.disposabl.xyz",
+  "repository": "https://github.com/yast-ai/studio-v5-gemini-72aec5a85708",
+  "license": "MIT",
+  "keywords": [
+    "studio-v5-gemini",
+    "mcp",
+    "disposabl"
+  ]
+}

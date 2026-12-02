@@ -1,0 +1,20 @@
+{
+  "name": "studio-v5-gemini",
+  "interface": {
+    "displayName": "Disposabl Studio"
+  },
+  "plugins": [
+    {
+      "name": "studio-v5-gemini",
+      "source": {
+        "source": "local",
+        "path": "./plugins/codex/studio-v5-gemini"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

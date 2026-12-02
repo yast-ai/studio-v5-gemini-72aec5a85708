@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "studio-v5-gemini": {
+      "type": "http",
+      "url": "https://studio-v5-gemini.disposabl.xyz/mcp"
+    }
+  }
+}
