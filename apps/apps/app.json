@@ -1,0 +1,112 @@
+{
+  "$schema": ".exact/checkout/scripts/app.schema.json",
+  "name": "Disposabl Studio",
+  "short_name": "Disposabl Studio",
+  "id": "dev.disposabl.app.astudiov5gemini72aec5a8",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF8F4",
+  "color_scheme_light": {
+    "background_color": "#FAF8F4"
+  },
+  "color_scheme_dark": {
+    "background_color": "#151413"
+  },
+  "env": [
+    "CONVEX_ORIGIN",
+    "CONVEX_SITE_ORIGIN"
+  ],
+  "app": {
+    "id": "dev.disposabl.app.astudiov5gemini72aec5a8",
+    "name": "Disposabl Studio",
+    "origin": "https://studio-v5-gemini.disposabl.xyz"
+  },
+  "variants": {
+    "preview": {
+      "idSuffix": ".preview",
+      "name": "Disposabl Studio Preview"
+    }
+  },
+  "purchases": {
+    "catalog": "store/catalog.json"
+  },
+  "host": {
+    "web": {
+      "head": [
+        {
+          "script": {
+            "type": "application/ld+json",
+            "text": {
+              "@context": "https://schema.org",
+              "@type": "SoftwareApplication",
+              "name": "Disposabl Studio",
+              "applicationCategory": "ProductivityApplication",
+              "operatingSystem": "Web, iOS, Android, macOS, Windows, Linux",
+              "url": "https://studio-v5-gemini.disposabl.xyz",
+              "description": "Turn any plain-English idea into a working app you can share immediately.",
+              "offers": [
+                { "@type": "Offer", "name": "Lite", "price": "5.00", "priceCurrency": "USD" },
+                { "@type": "Offer", "name": "Factory", "price": "99.00", "priceCurrency": "USD" }
+              ]
+            }
+          }
+        },
+        {
+          "script": {
+            "src": "/assets/platform-web.js?v=3",
+            "defer": true
+          }
+        }
+      ]
+    },
+    "android": {
+      "id": "dev.disposabl.app.astudiov5gemini72aec5a8"
+    },
+    "ios": {
+      "minimumOS": "17.0",
+      "deviceFamily": [
+        "iphone",
+        "ipad"
+      ],
+      "link": [
+        "-Xlinker",
+        "-dead_strip",
+        "-Xlinker",
+        "-unexported_symbol",
+        "-Xlinker",
+        "__R*"
+      ]
+    },
+    "macos": {
+      "minimumOS": "14.0",
+      "window": {
+        "width": 1040,
+        "height": 740
+      }
+    },
+    "linux": {},
+    "windows": {}
+  },
+  "deploy": {
+    "store": {
+      "web": "0",
+      "ios": "0",
+      "macos": "0",
+      "linux": "0",
+      "windows": "0"
+    }
+  },
+  "version": "0.1.0",
+  "icons": [
+    {
+      "src": "assets/icon.png",
+      "type": "image/png",
+      "sizes": "1024x1024",
+      "purpose": "any"
+    }
+  ],
+  "before_build": [
+    "bun",
+    "scripts/locales.mjs"
+  ]
+}

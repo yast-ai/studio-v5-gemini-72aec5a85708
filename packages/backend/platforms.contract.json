@@ -1,0 +1,463 @@
+{
+  "version": 1,
+  "operations": {
+    "billing/index:status": {
+      "kind": "action",
+      "readOnly": true,
+      "args": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "returns": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "factoryActive": {
+            "type": "boolean"
+          },
+          "factoryAmount": {
+            "type": "number"
+          },
+          "liteActive": {
+            "type": "boolean"
+          },
+          "liteAmount": {
+            "type": "number"
+          },
+          "managedOnWeb": {
+            "type": "boolean"
+          },
+          "mode": {
+            "enum": [
+              "off",
+              "test",
+              "live"
+            ]
+          },
+          "plan": {
+            "enum": [
+              "free",
+              "lite",
+              "factory"
+            ]
+          },
+          "planId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "currency",
+          "factoryActive",
+          "factoryAmount",
+          "liteActive",
+          "liteAmount",
+          "managedOnWeb",
+          "mode",
+          "plan",
+          "planId"
+        ],
+        "type": "object"
+      }
+    },
+    "studio/creations:createFromPrompt": {
+      "kind": "mutation",
+      "readOnly": false,
+      "args": {
+        "additionalProperties": false,
+        "properties": {
+          "privateNote": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object"
+      },
+      "returns": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "ID of a document in \"creations\"",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title"
+        ],
+        "type": "object"
+      }
+    },
+    "studio/creations:getMine": {
+      "kind": "query",
+      "readOnly": true,
+      "args": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "ID of a document in \"creations\"",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "returns": {
+        "anyOf": [
+          {
+            "type": "null"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "canUndo": {
+                "type": "boolean"
+              },
+              "createdAt": {
+                "type": "number"
+              },
+              "id": {
+                "description": "ID of a document in \"creations\"",
+                "type": "string"
+              },
+              "latestShareSlug": {
+                "type": "string"
+              },
+              "latestShareUrl": {
+                "type": "string"
+              },
+              "privateNote": {
+                "type": "string"
+              },
+              "prompt": {
+                "type": "string"
+              },
+              "remaining": {
+                "type": "number"
+              },
+              "responseCount": {
+                "type": "number"
+              },
+              "responses": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "amount": {
+                      "type": "number"
+                    },
+                    "checked": {
+                      "type": "boolean"
+                    },
+                    "choice": {
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "number"
+                    },
+                    "guestName": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "amount",
+                    "checked",
+                    "choice",
+                    "createdAt",
+                    "guestName",
+                    "id",
+                    "note"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "spec": {
+                "additionalProperties": false,
+                "properties": {
+                  "actionLabel": {
+                    "type": "string"
+                  },
+                  "capacity": {
+                    "type": "number"
+                  },
+                  "goal": {
+                    "type": "number"
+                  },
+                  "itemLabel": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "booking",
+                      "signup",
+                      "poll",
+                      "menu",
+                      "tracker",
+                      "schedule",
+                      "checklist",
+                      "directory"
+                    ]
+                  },
+                  "options": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "subtitle": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "unit": {
+                    "type": "string"
+                  },
+                  "when": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "actionLabel",
+                  "capacity",
+                  "goal",
+                  "itemLabel",
+                  "kind",
+                  "options",
+                  "subtitle",
+                  "title",
+                  "unit",
+                  "when"
+                ],
+                "type": "object"
+              },
+              "tallies": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "count": {
+                      "type": "number"
+                    },
+                    "label": {
+                      "type": "string"
+                    },
+                    "taken": {
+                      "type": "boolean"
+                    },
+                    "takenBy": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "count",
+                    "label",
+                    "taken",
+                    "takenBy"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "totalAmount": {
+                "type": "number"
+              },
+              "updatedAt": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "canUndo",
+              "createdAt",
+              "id",
+              "latestShareSlug",
+              "latestShareUrl",
+              "privateNote",
+              "prompt",
+              "remaining",
+              "responseCount",
+              "responses",
+              "spec",
+              "tallies",
+              "totalAmount",
+              "updatedAt"
+            ],
+            "type": "object"
+          }
+        ]
+      }
+    },
+    "studio/creations:listMine": {
+      "kind": "query",
+      "readOnly": true,
+      "args": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "returns": {
+        "items": {
+          "additionalProperties": false,
+          "properties": {
+            "capacity": {
+              "type": "number"
+            },
+            "id": {
+              "description": "ID of a document in \"creations\"",
+              "type": "string"
+            },
+            "kind": {
+              "enum": [
+                "booking",
+                "signup",
+                "poll",
+                "menu",
+                "tracker",
+                "schedule",
+                "checklist",
+                "directory"
+              ]
+            },
+            "latestShareSlug": {
+              "type": "string"
+            },
+            "remaining": {
+              "type": "number"
+            },
+            "responseCount": {
+              "type": "number"
+            },
+            "subtitle": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "updatedAt": {
+              "type": "number"
+            },
+            "when": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "capacity",
+            "id",
+            "kind",
+            "latestShareSlug",
+            "remaining",
+            "responseCount",
+            "subtitle",
+            "title",
+            "updatedAt",
+            "when"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      }
+    },
+    "studio/creations:publishShare": {
+      "kind": "mutation",
+      "readOnly": false,
+      "args": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "ID of a document in \"creations\"",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "returns": {
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "url"
+        ],
+        "type": "object"
+      }
+    },
+    "studio/creations:refineApp": {
+      "kind": "mutation",
+      "readOnly": false,
+      "args": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "ID of a document in \"creations\"",
+            "type": "string"
+          },
+          "instruction": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "instruction"
+        ],
+        "type": "object"
+      },
+      "returns": {
+        "additionalProperties": false,
+        "properties": {
+          "capacity": {
+            "type": "number"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "capacity",
+          "ok",
+          "title"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

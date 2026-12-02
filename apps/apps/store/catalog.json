@@ -1,0 +1,20 @@
+[
+  {
+    "itemId": "studio.lite.monthly",
+    "title": "Lite",
+    "type": "subscription",
+    "description": "Up to 10 live apps with instant sharing.",
+    "price": { "currency": "USD", "value": "5.00" },
+    "displayPrice": "$5.00",
+    "subscriptionPeriod": "P1M"
+  },
+  {
+    "itemId": "studio.factory.monthly",
+    "title": "Factory",
+    "type": "subscription",
+    "description": "Unlimited live apps with always-on autonomous updates.",
+    "price": { "currency": "USD", "value": "99.00" },
+    "displayPrice": "$99.00",
+    "subscriptionPeriod": "P1M"
+  }
+]

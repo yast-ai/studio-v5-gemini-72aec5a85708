@@ -1,0 +1,30 @@
+test "home opens calm prompt studio" on web
+  expect tree has "hero-heading"
+  expect tree has "idea-input"
+  expect tree has "make-it-btn"
+  expect tree has "example-1"
+  expect tree has "example-2"
+  expect tree has "example-3"
+
+test "pricing renders Lite and Factory and stays honest when unavailable" on web
+  at "/pricing"
+  expect tree has "choose-lite"
+  expect tree has "choose-factory"
+  tap "choose-factory"
+  expect tree has "pricing-billing-msg"
+
+test "plan tab restore purchases stays honest on unavailable store" on web
+  at "/dashboard/billing"
+  expect tree has "current-plan"
+  expect tree has "restore-purchases-btn"
+  tap "restore-purchases-btn"
+  expect tree has "restore-msg"
+
+test "apps tab starts clean and empty" on web
+  at "/apps"
+  expect tree has "apps-search"
+  expect tree has "new-app-btn"
+
+test "developers route documents automation targets" on web
+  at "/developers"
+  expect tree has "dev-keys-btn"

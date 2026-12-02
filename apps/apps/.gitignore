@@ -1,0 +1,11 @@
+/target/
+/dist/
+/dist.*
+/dist-windows/
+/node_modules/
+/app.contract.d.ts
+/locales.generated.ts
+/.exact/
+/.env.local
+/macos/modules/DesktopSigningEngine.xcframework/
+/scripts/signing-engine/target/

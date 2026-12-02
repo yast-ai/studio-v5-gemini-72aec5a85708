@@ -1,0 +1,34 @@
+name: Submit plugins
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Plugin marketplace target to submit to
+        type: choice
+        default: all
+        options: [all, codex, claude]
+      dry_run:
+        description: Package and validate submission diffs without opening upstream PRs
+        type: boolean
+        default: true
+      codex_upstream_repo:
+        description: Upstream Codex plugins repository
+        type: string
+        default: openai/plugins
+      claude_marketplace_repo:
+        description: Optional custom Claude Code marketplace repository (owner/repo) for PR submission
+        type: string
+        default: ''
+permissions:
+  contents: read
+jobs:
+  submit:
+    permissions: { contents: read }
+    uses: disposabl-dev/create-disposabl-app/.github/workflows/submit-plugins.yml@main
+    with:
+      target: ${{ inputs.target }}
+      dry_run: ${{ inputs.dry_run }}
+      codex_upstream_repo: ${{ inputs.codex_upstream_repo }}
+      claude_marketplace_repo: ${{ inputs.claude_marketplace_repo }}
+    secrets:
+      SUBMISSION_GITHUB_TOKEN: ${{ secrets.SUBMISSION_GITHUB_TOKEN }}

@@ -1,0 +1,14 @@
+{
+  "name": "apps",
+  "private": true,
+  "scripts": {
+    "build": "bun exact.mjs web-build --out dist",
+    "start": "bun exact.mjs serve dist"
+  },
+  "dependencies": {
+    "@exact/convex": "file:.exact/checkout/packages/convex",
+    "@exact/purchases": "file:.exact/checkout/packages/purchases",
+    "@exact/store-update": "file:.exact/checkout/packages/store-update",
+    "convex": "1.51.0"
+  }
+}

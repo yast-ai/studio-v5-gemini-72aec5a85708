@@ -1,0 +1,28 @@
+forma studio
+
+theme
+  ground = light-dark(#FAF8F4, #151413)
+  surface = light-dark(#F2EFE9, #1F1D1B)
+  surface.selected = light-dark(#EAE5DC, #2A2724)
+  ink = light-dark(#1A1816, #F4F1EA)
+  ink-muted = light-dark(#645E57, #A39D95)
+  border = light-dark(#E3DDD4, #2F2C28)
+  accent = light-dark(#C84B31, #C5482E)
+  accent-ink = #FFFFFF  scheme=fixed
+  danger = light-dark(#B42318, #F97066)
+  success = light-dark(#1F6F4A, #4CC38A)
+  space.xs = 6px
+  space.sm = 12px
+  space.md = 16px
+  space.lg = 24px
+  space.xl = 32px
+  space.xxl = 48px
+  radius.sm = 8px
+  radius.md = 14px
+  radius.lg = 24px
+  type.display = 700 1.45rem/1.14 Georgia, ui-serif, serif
+  type.heading = 600 1.15rem/1.25 Georgia, ui-serif, serif
+  type.body = 400 1rem/1.55 ui-sans-serif, sans-serif
+  type.small = 400 0.875rem/1.45 ui-sans-serif, sans-serif
+  type.mono = 400 0.8125rem/1.45 ui-monospace, monospace
+  shadow.phone: box-shadow = 0 18px 40px rgba(26, 24, 22, 0.08)

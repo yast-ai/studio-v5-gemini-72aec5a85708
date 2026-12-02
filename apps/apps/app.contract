@@ -1,0 +1,1122 @@
+use ConvexLive from "@exact/convex"
+use purchasesStatus, getDetails, listPurchases, unfinishedPurchases, purchase, restorePurchases, PurchasesStatus, ItemDetails, PurchaseDetails from "@exact/purchases"
+
+shape Ok
+  ok: bool
+
+shape HostInfo
+  native: bool
+
+shape Surface
+  platform: string
+  visibilityState: string
+
+shape Viewport
+  width: number
+
+shape LanguageChoice
+  tag: string
+  label: string
+
+shape Languages
+  choices: LanguageChoice[]
+
+shape AuthReply
+  signedIn: bool
+  name: string
+  google: bool
+  error: string
+
+shape ActionReply
+  error: string
+
+shape AppFeatures
+  ready: bool
+  authentication: bool
+  payments: bool
+  credentials: bool
+  consent: bool
+
+shape Billing
+  ready: bool
+  mode: string
+  plan: string
+  liteActive: bool
+  factoryActive: bool
+  planId: option<string>
+  managedOnWeb: bool
+  currency: string
+  liteAmount: number
+  factoryAmount: number
+  web: bool
+
+shape CheckoutReply
+  url: string
+  error: string
+
+shape Consent
+  client: string
+  destination: string
+  userCode: string
+  scopes: string[]
+
+shape Connection
+  id: string
+  name: string
+  scopes: string[]
+
+shape Credentials
+  connections: Connection[]
+
+shape CredentialReply
+  key: string
+
+shape CreationSpec
+  kind: string
+  title: string
+  subtitle: string
+  when: string
+  capacity: number
+  itemLabel: string
+  actionLabel: string
+  options: string[]
+  unit: string
+  goal: number
+
+shape ResponseItem
+  id: string
+  guestName: string
+  choice: string
+  amount: number
+  note: string
+  checked: bool
+  createdAt: number
+
+shape OptionTally
+  label: string
+  count: number
+  taken: bool
+  takenBy: string
+
+shape CreationSummary
+  id: string
+  title: string
+  kind: string
+  subtitle: string
+  when: string
+  capacity: number
+  responseCount: number
+  remaining: number
+  latestShareSlug: string
+  updatedAt: number
+
+shape CreationDetail
+  id: string
+  prompt: string
+  spec: CreationSpec
+  privateNote: string
+  canUndo: bool
+  latestShareSlug: string
+  latestShareUrl: string
+  responseCount: number
+  remaining: number
+  totalAmount: number
+  tallies: OptionTally[]
+  responses: ResponseItem[]
+  createdAt: number
+  updatedAt: number
+
+shape CreationsPage
+  ready: bool
+  items: CreationSummary[]
+
+shape CreationPage
+  ready: bool
+  found: bool
+  item: CreationDetail
+
+shape PublicShare
+  slug: string
+  version: number
+  createdAt: number
+  spec: CreationSpec
+  responseCount: number
+  remaining: number
+  totalAmount: number
+  tallies: OptionTally[]
+  responses: ResponseItem[]
+
+shape SharePage
+  ready: bool
+  found: bool
+  share: PublicShare
+
+shape CreateReply
+  id: string
+  error: string
+
+shape ShareLinkReply
+  slug: string
+  url: string
+  error: string
+
+shape SubmitReply
+  ok: bool
+  error: string
+  responseCount: number
+  remaining: number
+
+routes nav
+  tab create "/"
+    share "/c/:slug"
+    pricing "/pricing"
+    developers "/developers"
+    apiKeys "/dashboard/api-keys"
+    consent "/consent"
+  tab apps "/apps"
+    creation "/app/:id"
+  tab plan "/dashboard/billing"
+
+fn authErrorText(code: string): string = (
+  code == "invalid-credentials" ? t("auth_err_invalid") :
+  code == "username-taken" ? t("auth_err_taken") :
+  code == "password-short" ? t("auth_err_short") :
+  code == "rate-limited" ? t("auth_err_rate") :
+  t("auth_err_generic")
+)
+
+fn responseErrorText(code: string): string = (
+  code == "FULL" ? t("err_full") :
+  code == "SLOT_TAKEN" ? t("err_slot_taken") :
+  code == "NAME_REQUIRED" ? t("err_name") :
+  code == "CHOICE_REQUIRED" ? t("err_choice") :
+  t("err_name")
+)
+
+fn summaryMeta(item: CreationSummary): string = (
+  item.kind == "booking" or item.kind == "signup" or item.kind == "schedule"
+    ? (item.remaining > 0 ? t("seats_left", count=`${item.remaining}`) : t("all_taken"))
+    : `${item.responseCount} ${item.responseCount == 1 ? "response" : "responses"}`
+)
+
+fn matchesQuery(item: CreationSummary, q: string): bool = (
+  q.trim() == "" or item.title.toLowerCase().includes(q.trim().toLowerCase()) or item.subtitle.toLowerCase().includes(q.trim().toLowerCase())
+)
+
+fn storePrice(items: ItemDetails[], itemId: string, fallback: string): string = (
+  match first(items.filter(p => p.itemId == itemId)) {
+    case some(p) => p.displayPrice,
+    case none => fallback
+  }
+)
+
+fn hasEntitlement(owned: PurchaseDetails[], itemId: string): bool = (
+  owned.filter(p => p.itemId == itemId and p.purchaseState == "purchased").length > 0
+)
+
+style AccentButton
+  appearance="none"
+  background-color="accent"
+  color="accent-ink"
+  border-radius="radius.sm"
+  padding="12px 20px"
+  font-weight=600
+  min-height=44
+  box-sizing="border-box"
+
+style QuietButton
+  appearance="none"
+  background-color="surface"
+  color="ink"
+  border-radius="radius.sm"
+  padding="10px 16px"
+  font-weight=500
+  min-height=44
+  box-sizing="border-box"
+
+style SurfaceSecondaryButton
+  appearance="none"
+  background-color="ground"
+  color="ink"
+  border="1px solid border"
+  border-radius="radius.sm"
+  padding="10px 16px"
+  font-weight=500
+  min-height=44
+  box-sizing="border-box"
+
+style TextLinkButton
+  appearance="none"
+  background-color="transparent"
+  color="ink-muted"
+  padding="6px 0"
+  font="type.small"
+  min-height=36
+  text-align="left"
+  box-sizing="border-box"
+
+style FieldInput
+  background-color="ground"
+  color="ink"
+  border="1px solid border"
+  border-radius="radius.sm"
+  padding="12px 14px"
+  font="type.body"
+  min-height=46
+  width="100%"
+  box-sizing="border-box"
+
+style HairlineRow
+  border-bottom="1px solid border"
+  padding="14px 0"
+  width="100%"
+  box-sizing="border-box"
+
+style PhoneCanvas
+  background-color="surface"
+  border-radius="radius.lg"
+  box-shadow="shadow.phone"
+  padding="space.lg"
+  gap="space.md"
+  width="100%"
+  max-width=420
+  box-sizing="border-box"
+
+component App
+  resource host = hostInfo() as shape HostInfo else empty(native=false)
+  resource surface = exactPage() as shape Surface else empty(platform="web", visibilityState="visible")
+  resource viewport = exactViewport() as shape Viewport else empty(width=1280)
+  resource live = live() as shape ConvexLive else empty(status="connecting")
+  resource appFeatures = loadAppFeatures(live.rev) when live.status == "open" or live.status == "ready" as shape AppFeatures else empty()
+  resource localeList = locales() as shape Languages else empty()
+
+  // Native StoreKit 2 / Google Play Billing resources (@exact/purchases)
+  resource storeStatus = purchasesStatus() as shape PurchasesStatus else empty(available=false, store="none", canMakePayments=false)
+  resource storeItems = getDetails(itemIds=["studio.lite.monthly", "studio.factory.monthly"]) as shape ItemDetails[] else empty()
+  resource storeOwned = listPurchases() as shape PurchaseDetails[] else empty()
+  resource storeQueue = unfinishedPurchases() as shape PurchaseDetails[] else empty()
+
+  // Route derivations
+  derive route = top(nav)
+  derive isNative = host.native
+  derive isWide = viewport.width >= 760
+  derive activeCreationId = route.name == "creation" ? route.params.id : ""
+  derive activeShareSlug = route.name == "share" ? route.params.slug : ""
+  derive hideTabs = not isNative and (route.name == "create" or route.name == "share" or route.name == "pricing" or route.name == "developers" or route.name == "apiKeys" or route.name == "consent")
+  derive ready = live.status == "open" or live.status == "ready"
+
+  // Live Convex resources
+  resource creations = loadCreations(live.rev) when ready as shape CreationsPage else empty()
+  resource currentCreation = loadCreation(activeCreationId, live.rev) when ready and activeCreationId != "" as shape CreationPage else empty()
+  resource publicShare = loadShare(activeShareSlug, live.rev) when ready and activeShareSlug != "" as shape SharePage else empty()
+  resource billing = loadBilling() when route.name == "plan" or route.name == "pricing" as shape Billing else empty(mode="off", plan="free", liteAmount=5, factoryAmount=99, web=true)
+  resource creds = listCredentials() when route.name == "apiKeys" and signedIn as shape Credentials else empty()
+  derive consentReqId = route.name == "consent" ? searchParam(route, "request") : ""
+  resource consentInfo = loadMcpConsent(consentReqId) when route.name == "consent" and consentReqId != "" and signedIn as shape Consent else empty()
+
+  // Studio states
+  state promptDraft = ""
+  state promptError = ""
+  state searchQuery = ""
+  state refineDraft = ""
+  state privateNoteDraft = ""
+  state showAdvanced = false
+  state shareNotice = ""
+  state shareUrl = ""
+  state noteNotice = ""
+
+  // Interactive guest/preview states
+  state guestName = ""
+  state guestChoice = ""
+  state guestAmount = "1"
+  state guestNote = ""
+  state guestFeedback = ""
+  state guestError = ""
+
+  // Auth & billing states
+  state signedIn = false
+  state accountName = ""
+  state googleAvailable = false
+  state authError = ""
+  state usernameDraft = ""
+  state passwordDraft = ""
+  state creatingAccount = false
+  state billingMessage = ""
+  state restoreMessage = ""
+  state newKeyName = ""
+  state createdKeyValue = ""
+
+  // Mutations
+  mutation created as shape CreateReply then onCreated
+  mutation refined as shape Ok then onRefined
+  mutation undone as shape Ok
+  mutation removed as shape Ok then onRemoved
+  mutation noteSaved as shape Ok then onNoteSaved
+  mutation sharedLink as shape ShareLinkReply then onSharedLink
+  mutation previewReply as shape SubmitReply then onPreviewReply
+  mutation guestReply as shape SubmitReply then onGuestReply
+  mutation checkedSession as shape AuthReply then onSessionChecked
+  mutation changedSession as shape AuthReply then onSessionChanged
+  mutation googleBrowser as shape ActionReply then onGoogleFinished
+  mutation checkoutStarted as shape CheckoutReply then onCheckoutStarted
+  mutation billingOpened as shape Ok
+  mutation nativeBought as shape PurchaseDetails then onNativeBought
+  mutation nativeRestored as shape PurchaseDetails[] then onNativeRestored
+  mutation keyCreated as shape CredentialReply then onKeyCreated
+  mutation keyRevoked as shape Ok
+  mutation consentSent as shape Ok
+
+  derive filteredCreations = creations.items.filter(item => matchesQuery(item, searchQuery))
+  derive effectivePlan = (
+    hasEntitlement(storeOwned, "studio.factory.monthly") or billing.factoryActive ? "factory" :
+    hasEntitlement(storeOwned, "studio.lite.monthly") or billing.liteActive ? "lite" :
+    billing.plan
+  )
+
+  // Restore session once on launch
+  state sessionChecked = false
+  task initSession when not sessionChecked
+    after(1, checkSession)
+
+  // Clear temporary notices after 2.2s
+  task clearShareToast when shareNotice != "" key=shareNotice
+    after(2200, clearShareNotice)
+  task clearNoteToast when noteNotice != "" key=noteNotice
+    after(2200, clearNoteNotice)
+
+  // Navigation actions
+  action pick(name: string)
+    nav = select(nav, name)
+  action follow(url: string)
+    nav = go(nav, url)
+  action goBack
+    nav = back(nav)
+  action openPricing
+    nav = go(nav, path("pricing"))
+  action openDevelopers
+    nav = go(nav, path("developers"))
+  action openApps
+    nav = select(nav, "apps")
+  action openPlan
+    nav = select(nav, "plan")
+  action openCreate
+    nav = select(nav, "create")
+  action openApiKeys
+    nav = go(nav, path("apiKeys"))
+  action focusSearch
+    nav = select(nav, "apps")
+    focus("apps-search")
+
+  // Creation & Studio actions
+  action setPrompt(v: string)
+    promptDraft = v
+    promptError = ""
+  action setSearch(v: string)
+    searchQuery = v
+  action setRefine(v: string)
+    refineDraft = v
+  action setPrivateNote(v: string)
+    privateNoteDraft = v
+  action toggleAdvanced
+    showAdvanced = not showAdvanced
+  action clearShareNotice
+    shareNotice = ""
+  action clearNoteNotice
+    noteNotice = ""
+
+  action submitPrompt
+    if promptDraft.trim().length < 3
+      promptError = t("err_prompt")
+    else
+      promptError = ""
+      guestFeedback = ""
+      guestError = ""
+      send created = createApp(promptDraft.trim(), "")
+
+  action runExample(examplePrompt: string)
+    promptDraft = examplePrompt
+    promptError = ""
+    guestFeedback = ""
+    guestError = ""
+    send created = createApp(examplePrompt, "")
+
+  action onCreated
+    match created
+      case some(r)
+        if r.id != ""
+          promptDraft = ""
+          refineDraft = ""
+          privateNoteDraft = ""
+          showAdvanced = false
+          guestName = ""
+          guestChoice = ""
+          guestNote = ""
+          guestFeedback = ""
+          guestError = ""
+          nav = go(nav, path("creation", r.id))
+      case none
+        promptError = t("err_prompt")
+
+  action submitRefine(id: string)
+    if refineDraft.trim() != ""
+      send refined = refineApp(id, refineDraft.trim())
+
+  action onRefined
+    refineDraft = ""
+
+  action undoRefine(id: string)
+    send undone = undoApp(id)
+
+  action submitNote(id: string)
+    send noteSaved = savePrivateNote(id, privateNoteDraft)
+
+  action onNoteSaved
+    noteNotice = t("note_saved")
+
+  action removeCreation(id: string)
+    send removed = deleteApp(id)
+
+  action onRemoved
+    showAdvanced = false
+    nav = select(nav, "apps")
+
+  // Law 6: One single Share action
+  action triggerShare(id: string)
+    send sharedLink = createShareLink(id)
+
+  action onSharedLink
+    match sharedLink
+      case some(r)
+        if r.url != ""
+          shareUrl = r.url
+          if isNative
+            share(title=currentCreation.item.spec.title, url=r.url)
+          else
+            copyText(r.url)
+            shareNotice = t("link_copied")
+        else
+          shareNotice = t("share_failed")
+      case none
+        shareNotice = t("share_failed")
+
+  // Guest / Preview interaction actions
+  action setGuestName(v: string)
+    guestName = v
+    guestError = ""
+  action pickChoice(v: string)
+    guestChoice = v
+    guestError = ""
+  action setGuestAmount(v: string)
+    guestAmount = v
+  action setGuestNote(v: string)
+    guestNote = v
+
+  action sendPreview(id: string)
+    guestError = ""
+    guestFeedback = ""
+    send previewReply = submitPreview(id, guestName, guestChoice, 1, guestNote)
+
+  action sendGuest(slug: string)
+    guestError = ""
+    guestFeedback = ""
+    send guestReply = submitGuest(slug, guestName, guestChoice, 1, guestNote)
+
+  action onPreviewReply
+    match previewReply
+      case some(r)
+        if r.ok
+          guestName = ""
+          guestChoice = ""
+          guestNote = ""
+          guestFeedback = t("response_saved")
+          guestError = ""
+        else
+          guestError = responseErrorText(r.error)
+          guestFeedback = ""
+      case none
+        guestError = t("err_name")
+
+  action onGuestReply
+    match guestReply
+      case some(r)
+        if r.ok
+          guestName = ""
+          guestChoice = ""
+          guestNote = ""
+          guestFeedback = t("response_saved")
+          guestError = ""
+        else
+          guestError = responseErrorText(r.error)
+          guestFeedback = ""
+      case none
+        guestError = t("err_name")
+
+  // Auth actions
+  action checkSession
+    sessionChecked = true
+    send checkedSession = restoreSession()
+
+  action onSessionChecked
+    match checkedSession
+      case some(r)
+        signedIn = r.signedIn
+        accountName = r.name
+        googleAvailable = r.google
+      case none
+        signedIn = false
+
+  action setUsername(v: string)
+    usernameDraft = v
+    authError = ""
+  action setPassword(v: string)
+    passwordDraft = v
+    authError = ""
+  action toggleAuthMode
+    creatingAccount = not creatingAccount
+    authError = ""
+  action submitPasswordAuth
+    authError = ""
+    send changedSession = passwordSession(usernameDraft.trim(), passwordDraft, creatingAccount)
+  action startGoogle
+    authError = ""
+    send googleBrowser = openGoogleSession()
+  action onGoogleFinished
+    match googleBrowser
+      case some(r)
+        if r.error == ""
+          send changedSession = finishGoogleSession()
+        else
+          authError = authErrorText(r.error)
+      case none
+        authError = t("auth_err_generic")
+  action doSignOut
+    send changedSession = signOut()
+  action onSessionChanged
+    match changedSession
+      case some(r)
+        signedIn = r.signedIn
+        accountName = r.name
+        googleAvailable = r.google
+        authError = r.error != "" ? authErrorText(r.error) : ""
+        if r.signedIn
+          passwordDraft = ""
+      case none
+        authError = t("auth_err_generic")
+
+  // Honest Billing & Native Store actions (P0 — zero fake unlocks)
+  action chooseWebPlan(offer: string)
+    billingMessage = ""
+    if billing.mode == "off"
+      billingMessage = t("billing_unavailable")
+    else if not signedIn
+      billingMessage = t("billing_sign_in_first")
+      nav = select(nav, "plan")
+    else
+      send checkoutStarted = startBilling("checkout", offer)
+
+  action openWebPortal
+    billingMessage = ""
+    if billing.mode == "off"
+      billingMessage = t("billing_unavailable")
+    else if not signedIn
+      billingMessage = t("billing_sign_in_first")
+    else
+      send checkoutStarted = startBilling("portal", "lite")
+
+  action onCheckoutStarted
+    match checkoutStarted
+      case some(r)
+        if r.url != ""
+          send billingOpened = openBilling(r.url)
+        else if r.error == "SIGN_IN_REQUIRED"
+          billingMessage = t("billing_sign_in_first")
+        else
+          billingMessage = t("billing_unavailable")
+      case none
+        billingMessage = t("billing_unavailable")
+
+  action buyNativePlan(itemId: string)
+    billingMessage = ""
+    if storeStatus.available and storeStatus.canMakePayments
+      send nativeBought = purchase(itemId=itemId)
+    else
+      billingMessage = t("billing_unavailable")
+
+  action onNativeBought
+    match nativeBought
+      case some(r)
+        billingMessage = r.purchaseState == "pending" ? "Waiting for store approval." : ""
+      case none
+        billingMessage = t("billing_unavailable")
+
+  action doRestorePurchases
+    restoreMessage = ""
+    if not storeStatus.available
+      restoreMessage = t("billing_unavailable")
+    else
+      send nativeRestored = restorePurchases()
+
+  action onNativeRestored
+    match nativeRestored
+      case some(list)
+        if list.length == 0
+          restoreMessage = t("restore_empty")
+        else
+          restoreMessage = t("restore_done")
+      case none
+        restoreMessage = t("restore_failed")
+
+  // Developer API Keys & MCP Consent actions
+  action setNewKeyName(v: string)
+    newKeyName = v
+  action submitCreateKey
+    if newKeyName.trim() != ""
+      send keyCreated = createKey(newKeyName.trim(), true)
+  action onKeyCreated
+    match keyCreated
+      case some(r)
+        createdKeyValue = r.key
+        newKeyName = ""
+      case none
+        createdKeyValue = ""
+  action revokeKey(id: string)
+    send keyRevoked = revokeConnection(id)
+  action decideConsent(decision: string)
+    send consentSent = decideMcpConsent(consentReqId, decision, consentInfo.userCode)
+
+  view
+    main navigationKey=`${route.id}` navigationBack="back" navigate=follow testId="studio-root"
+      width="100%" height="100%" display="flex" flex-direction="column" background-color="ground" color="ink" font="type.body"
+      column flex=1 min-height=0 position="relative"
+        for tItem in nav.tabs key=tItem.name
+          column role="tabpanel" id=`panel-${tItem.name}` position="absolute" inset=0
+            for e in tItem.stack key=e.id
+              column navigationKey=`${e.id}` navigationScroll=`content-${e.id}` position="absolute" inset=0 display="flex" flex-direction="column" background-color="ground"
+
+                // --- STANDARD ROUTE HEADERS (Compiler-Verified Native Chrome) ---
+                if e.name == "create"
+                  header display="flex" align-items="center" gap="space.sm" padding="14px 24px" background-color="ground"
+                    text t("brand") role="heading" aria-level=1 font-weight=600 flex=1
+                    if not isNative
+                      button press=openApps class=TextLinkButton testId="nav-apps"
+                        text t("nav_apps")
+                      button press=openPricing class=TextLinkButton testId="nav-pricing"
+                        text t("nav_pricing")
+                else if e.name == "apps"
+                  header display="flex" flex-wrap="wrap" align-items="center" gap="space.sm" padding="14px 24px" background-color="ground"
+                    text t("apps_title") role="heading" aria-level=1 font-weight=600 flex=1
+                    button press=openCreate -exact-menu="file" aria-keyshortcuts="Meta+N Control+N" class=TextLinkButton testId="new-app-btn"
+                      text t("new_app")
+                    input type="search" id="apps-search" value=searchQuery input=setSearch placeholder=t("search_placeholder") aria-label=t("search_placeholder") testId="apps-search" width="100%"
+                else if e.name == "creation"
+                  header display="flex" align-items="center" gap="space.sm" padding="14px 24px" background-color="ground"
+                    text (currentCreation.found ? currentCreation.item.spec.title : t("brand")) role="heading" aria-level=2 font-weight=600 flex=1
+                    if currentCreation.found
+                      button press=triggerShare(currentCreation.item.id) class=QuietButton testId="share-btn"
+                        text t("share_btn")
+                else if e.name == "plan"
+                  header display="flex" align-items="center" gap="space.sm" padding="14px 24px" background-color="ground"
+                    text t("plan_title") role="heading" aria-level=1 font-weight=600 flex=1
+                else if e.name == "pricing"
+                  header display="flex" align-items="center" gap="space.sm" padding="14px 24px" background-color="ground"
+                    text t("nav_pricing") role="heading" aria-level=2 font-weight=600 flex=1
+                else if e.name == "developers"
+                  header display="flex" align-items="center" gap="space.sm" padding="14px 24px" background-color="ground"
+                    text t("nav_developers") role="heading" aria-level=2 font-weight=600 flex=1
+                else if e.name == "apiKeys"
+                  header display="flex" align-items="center" gap="space.sm" padding="14px 24px" background-color="ground"
+                    text t("keys_heading") role="heading" aria-level=1 font-weight=600 flex=1
+                else if e.name == "consent"
+                  header display="flex" align-items="center" gap="space.sm" padding="14px 24px" background-color="ground"
+                    text t("consent_heading") role="heading" aria-level=1 font-weight=600 flex=1
+
+                // --- ROUTE CONTENT ---
+                scroll id=`content-${e.id}` flex=1 min-height=0
+
+                  head title=(e.name == "pricing" ? "Pricing — Disposabl Studio" : e.name == "developers" ? "Developers — Disposabl Studio" : e.name == "share" and publicShare.found ? `${publicShare.share.spec.title} — Disposabl Studio` : "Disposabl Studio — Turn words into apps") description="Type what you need in plain English and share a working app right away." image="/assets/og-share.png"
+
+                  // 1. HOME / CREATE (Topology H — Calm Budget: <=60 words, <=10 controls, 0 bordered boxes, 0 pills, 1 accent)
+                  if e.name == "create"
+                    column align-items="center" width="100%" padding="32px 24px 48px" box-sizing="border-box"
+                      column width="100%" max-width=600 gap="space.lg"
+                        column gap="space.sm"
+                          text t("hero_heading") role="heading" aria-level=1 font="type.display" color="ink" testId="hero-heading"
+                          text t("hero_subhead") color="ink-muted" font="type.body"
+
+                        column gap="space.sm"
+                          input type="text" id="idea-input" value=promptDraft input=setPrompt placeholder=t("prompt_placeholder") aria-label=t("prompt_label") class=FieldInput testId="idea-input"
+                          row gap="space.sm" align-items="center"
+                            button press=submitPrompt disabled=pending(created) class=AccentButton testId="make-it-btn"
+                              text (pending(created) ? t("making") : t("make_it"))
+                            if promptError != ""
+                              text promptError color="danger" font="type.small"
+
+                        column gap="space.xs" padding="8px 0 0" align-items="flex-start"
+                          button press=runExample(t("example_1_prompt")) class=TextLinkButton testId="example-1"
+                            text t("example_1_label")
+                          button press=runExample(t("example_2_prompt")) class=TextLinkButton testId="example-2"
+                            text t("example_2_label")
+                          button press=runExample(t("example_3_prompt")) class=TextLinkButton testId="example-3"
+                            text t("example_3_label")
+
+                        if not isNative
+                          row gap="space.md" padding="32px 0 0" align-items="center" flex-wrap="wrap"
+                            text t("quiet_pricing") color="ink-muted" font="type.small" flex=1
+                            button press=openDevelopers class=TextLinkButton testId="footer-developers"
+                              text t("nav_developers")
+                            button press=openPlan class=TextLinkButton testId="footer-account"
+                              text t("nav_account")
+
+                  // 2. APPS TAB (Private workspace list — honest empty state, hairline rows pushing detail)
+                  else if e.name == "apps"
+                    column align-items="center" width="100%" padding="16px 24px 48px" box-sizing="border-box"
+                      column width="100%" max-width=640 gap="space.md"
+                        if creations.ready and filteredCreations.length == 0
+                          column gap="space.sm" padding="32px 0"
+                            text t("empty_apps_heading") role="heading" aria-level=2 font="type.heading" color="ink" testId="empty-apps"
+                            text t("empty_apps_body") color="ink-muted"
+                            column gap="space.xs" padding="8px 0 0" align-items="flex-start"
+                              button press=runExample(t("example_1_prompt")) class=TextLinkButton
+                                text t("example_1_label")
+                              button press=runExample(t("example_2_prompt")) class=TextLinkButton
+                                text t("example_2_label")
+                              button press=runExample(t("example_3_prompt")) class=TextLinkButton
+                                text t("example_3_label")
+                        else
+                          list width="100%" testId="apps-list"
+                            for item in filteredCreations key=item.id
+                              link href=path("creation", item.id) testId=`app-row-${item.id}` width="100%"
+                                row class=HairlineRow align-items="center" gap="space.sm"
+                                  text "•" color=(item.remaining == 0 and (item.kind == "booking" or item.kind == "signup" or item.kind == "schedule") ? "ink-muted" : "success") font-weight=700 aria-hidden=true
+                                  text item.title font-weight=600 color="ink" flex=1
+                                  text summaryMeta(item) color="ink-muted" font="type.small" font-variant-numeric="tabular-nums"
+
+                  // 3. CREATION PREVIEW & REFINE (/app/:id — Live interactive phone preview + Refine/Undo + Single Share)
+                  else if e.name == "creation"
+                    column align-items="center" width="100%" padding="16px 24px 48px" box-sizing="border-box"
+                      if currentCreation.ready and not currentCreation.found
+                        column width="100%" max-width=520 gap="space.md" padding="32px 0"
+                          text t("share_missing_title") role="heading" aria-level=2 font="type.heading"
+                          button press=openCreate class=AccentButton
+                            text t("make_your_own")
+                      else if currentCreation.found
+                        column width="100%" max-width=440 gap="space.lg" align-items="center"
+                          if shareNotice != ""
+                            text shareNotice color="success" font="type.small" testId="share-toast"
+
+                          // Live Interactive Phone Preview (Depth 1, zero nested boxes inside)
+                          column class=PhoneCanvas testId="live-preview"
+                            column gap="space.xs"
+                              text currentCreation.item.spec.title role="heading" aria-level=2 font="type.heading" color="ink" testId="preview-title"
+                              text currentCreation.item.spec.subtitle color="ink-muted" font="type.small"
+                              if currentCreation.item.spec.kind == "booking" or currentCreation.item.spec.kind == "signup" or currentCreation.item.spec.kind == "schedule"
+                                row align-items="center" gap="space.xs" padding="4px 0 0"
+                                  text "•" color=(currentCreation.item.remaining > 0 ? "success" : "ink-muted") font-weight=700 aria-hidden=true
+                                  text (currentCreation.item.remaining > 0 ? t("seats_left", count=`${currentCreation.item.remaining}`) : t("all_taken")) color="ink" font="type.small" font-weight=600 font-variant-numeric="tabular-nums" testId="preview-remaining"
+                              else if currentCreation.item.spec.kind == "tracker"
+                                text `${currentCreation.item.totalAmount} / ${currentCreation.item.spec.goal} ${currentCreation.item.spec.unit}` color="ink" font="type.small" font-weight=600 font-variant-numeric="tabular-nums"
+
+                            // Options / Slots selector for poll, signup, schedule, menu, checklist
+                            if currentCreation.item.tallies.length > 0
+                              column width="100%"
+                                for opt in currentCreation.item.tallies key=opt.label
+                                  button press=pickChoice(opt.label) disabled=opt.taken appearance="none" width="100%" padding="10px 8px" border-radius="radius.sm" background-color=(guestChoice == opt.label ? "surface.selected" : "transparent")
+                                    row width="100%" align-items="center" gap="space.sm"
+                                      text opt.label color=(opt.taken ? "ink-muted" : "ink") font-weight=(guestChoice == opt.label ? 600 : 400) flex=1 text-align="left"
+                                      if opt.taken
+                                        text opt.takenBy color="ink-muted" font="type.small"
+                                      else if opt.count > 0
+                                        text `${opt.count}` color="ink-muted" font="type.small" font-variant-numeric="tabular-nums"
+
+                            // Guest input form inside live preview
+                            column gap="space.sm" width="100%"
+                              input type="text" value=guestName input=setGuestName placeholder=t("guest_name_placeholder") aria-label=t("guest_name_placeholder") class=FieldInput testId="preview-guest-name"
+                              if currentCreation.item.spec.kind == "directory" or currentCreation.item.spec.kind == "checklist"
+                                input type="text" value=guestNote input=setGuestNote placeholder=t("guest_item_placeholder") aria-label=t("guest_item_placeholder") class=FieldInput
+                              button press=sendPreview(currentCreation.item.id) disabled=(pending(previewReply) or (currentCreation.item.remaining == 0 and (currentCreation.item.spec.kind == "booking" or currentCreation.item.spec.kind == "signup" or currentCreation.item.spec.kind == "schedule"))) class=AccentButton width="100%" testId="preview-submit"
+                                text currentCreation.item.spec.actionLabel
+                              if guestError != ""
+                                text guestError color="danger" font="type.small" testId="preview-error"
+                              if guestFeedback != ""
+                                text guestFeedback color="success" font="type.small" testId="preview-feedback"
+
+                            // Live Guest Responses List (flat hairlines, zero nested boxes)
+                            column width="100%" padding="8px 0 0"
+                              text `${t("responses_heading")} (${currentCreation.item.responseCount})` color="ink-muted" font="type.small" font-weight=600 font-variant-numeric="tabular-nums" testId="preview-count"
+                              if currentCreation.item.responses.length == 0
+                                text t("no_responses") color="ink-muted" font="type.small" padding="8px 0 0"
+                              else
+                                for r in currentCreation.item.responses key=r.id
+                                  row class=HairlineRow align-items="center" gap="space.sm"
+                                    text r.guestName color="ink" font="type.small" font-weight=500 flex=1
+                                    if r.choice != ""
+                                      text r.choice color="ink-muted" font="type.small"
+                                    else if r.note != ""
+                                      text r.note color="ink-muted" font="type.small"
+
+                          // One calm refinement bar with Undo
+                          column width="100%" gap="space.sm"
+                            input type="text" value=refineDraft input=setRefine placeholder=t("refine_placeholder") aria-label=t("refine_label") class=FieldInput testId="refine-input"
+                            row gap="space.sm" align-items="center"
+                              button press=submitRefine(currentCreation.item.id) disabled=pending(refined) class=QuietButton testId="refine-btn"
+                                text t("update_btn")
+                              if currentCreation.item.canUndo
+                                button press=undoRefine(currentCreation.item.id) disabled=pending(undone) class=TextLinkButton testId="undo-btn"
+                                  text t("undo_btn")
+                              button press=toggleAdvanced class=TextLinkButton testId="advanced-toggle"
+                                text (showAdvanced ? t("advanced_hide") : t("advanced_show"))
+
+                          // Quiet Advanced Disclosure (Private host note + Delivery platforms + Delete)
+                          if showAdvanced
+                            column width="100%" gap="space.md" padding="12px 0 0"
+                              column gap="space.xs" width="100%"
+                                text t("private_note_label") color="ink-muted" font="type.small" font-weight=600
+                                input type="text" value=(privateNoteDraft != "" ? privateNoteDraft : currentCreation.item.privateNote) input=setPrivateNote placeholder=t("private_note_placeholder") aria-label=t("private_note_label") class=FieldInput testId="private-note-input"
+                                row gap="space.sm" align-items="center"
+                                  button press=submitNote(currentCreation.item.id) class=QuietButton testId="save-note-btn"
+                                    text t("save_note")
+                                  if noteNotice != ""
+                                    text noteNotice color="success" font="type.small"
+                              column gap="space.xs" width="100%"
+                                text t("platforms_title") color="ink-muted" font="type.small" font-weight=600
+                                text t("platforms_body") color="ink-muted" font="type.small"
+                              button press=removeCreation(currentCreation.item.id) appearance="none" background-color="transparent" color="danger" padding="8px 0" font="type.small" testId="delete-app-btn"
+                                text t("delete_app")
+
+                  // 4. PUBLIC IMMUTABLE SHARE VIEW (/c/:slug — zero workspace bleed, atomic guest action)
+                  else if e.name == "share"
+                    column align-items="center" width="100%" padding="40px 24px 48px" box-sizing="border-box"
+                      if publicShare.ready and not publicShare.found
+                        column width="100%" max-width=440 gap="space.md" align-items="center" padding="32px 0"
+                          text t("share_missing_title") role="heading" aria-level=1 font="type.heading" color="ink" testId="share-missing"
+                          text t("share_missing_body") color="ink-muted" text-align="center"
+                          button press=openCreate class=AccentButton testId="share-missing-home"
+                            text t("make_your_own")
+                      else if publicShare.found
+                        column width="100%" max-width=440 gap="space.lg" align-items="center"
+                          column class=PhoneCanvas testId="share-card"
+                            column gap="space.xs"
+                              text publicShare.share.spec.title role="heading" aria-level=1 font="type.heading" color="ink" testId="share-title"
+                              text publicShare.share.spec.subtitle color="ink-muted" font="type.small"
+                              if publicShare.share.spec.kind == "booking" or publicShare.share.spec.kind == "signup" or publicShare.share.spec.kind == "schedule"
+                                row align-items="center" gap="space.xs" padding="4px 0 0"
+                                  text "•" color=(publicShare.share.remaining > 0 ? "success" : "ink-muted") font-weight=700 aria-hidden=true
+                                  text (publicShare.share.remaining > 0 ? t("seats_left", count=`${publicShare.share.remaining}`) : t("all_taken")) color="ink" font="type.small" font-weight=600 font-variant-numeric="tabular-nums" testId="share-remaining"
+                              else if publicShare.share.spec.kind == "tracker"
+                                text `${publicShare.share.totalAmount} / ${publicShare.share.spec.goal} ${publicShare.share.spec.unit}` color="ink" font="type.small" font-weight=600 font-variant-numeric="tabular-nums"
+
+                            if publicShare.share.tallies.length > 0
+                              column width="100%"
+                                for opt in publicShare.share.tallies key=opt.label
+                                  button press=pickChoice(opt.label) disabled=opt.taken appearance="none" width="100%" padding="10px 8px" border-radius="radius.sm" background-color=(guestChoice == opt.label ? "surface.selected" : "transparent")
+                                    row width="100%" align-items="center" gap="space.sm"
+                                      text opt.label color=(opt.taken ? "ink-muted" : "ink") font-weight=(guestChoice == opt.label ? 600 : 400) flex=1 text-align="left"
+                                      if opt.taken
+                                        text opt.takenBy color="ink-muted" font="type.small"
+                                      else if opt.count > 0
+                                        text `${opt.count}` color="ink-muted" font="type.small" font-variant-numeric="tabular-nums"
+
+                            column gap="space.sm" width="100%"
+                              input type="text" value=guestName input=setGuestName placeholder=t("guest_name_placeholder") aria-label=t("guest_name_placeholder") class=FieldInput testId="share-guest-name"
+                              if publicShare.share.spec.kind == "directory" or publicShare.share.spec.kind == "checklist"
+                                input type="text" value=guestNote input=setGuestNote placeholder=t("guest_item_placeholder") aria-label=t("guest_item_placeholder") class=FieldInput
+                              button press=sendGuest(publicShare.share.slug) disabled=(pending(guestReply) or (publicShare.share.remaining == 0 and (publicShare.share.spec.kind == "booking" or publicShare.share.spec.kind == "signup" or publicShare.share.spec.kind == "schedule"))) class=AccentButton width="100%" testId="share-submit"
+                                text publicShare.share.spec.actionLabel
+                              if guestError != ""
+                                text guestError color="danger" font="type.small" testId="share-error"
+                              if guestFeedback != ""
+                                text guestFeedback color="success" font="type.small" testId="share-feedback"
+
+                            column width="100%" padding="8px 0 0"
+                              text `${t("responses_heading")} (${publicShare.share.responseCount})` color="ink-muted" font="type.small" font-weight=600 font-variant-numeric="tabular-nums" testId="share-count"
+                              if publicShare.share.responses.length == 0
+                                text t("no_responses") color="ink-muted" font="type.small" padding="8px 0 0"
+                              else
+                                for r in publicShare.share.responses key=r.id
+                                  row class=HairlineRow align-items="center" gap="space.sm"
+                                    text r.guestName color="ink" font="type.small" font-weight=500 flex=1
+                                    if r.choice != ""
+                                      text r.choice color="ink-muted" font="type.small"
+                                    else if r.note != ""
+                                      text r.note color="ink-muted" font="type.small"
+
+                          button press=openCreate class=TextLinkButton testId="share-attribution"
+                            text t("made_with")
+
+                  // 5. DEDICATED /pricing ROUTE (Calm Budget: <=220 words, 2 plans, 1 highlighted accent, 0 pills)
+                  else if e.name == "pricing"
+                    column align-items="center" width="100%" padding="32px 24px 48px" box-sizing="border-box"
+                      column width="100%" max-width=720 gap="space.xl"
+                        column gap="space.xs"
+                          text t("pricing_heading") role="heading" aria-level=1 font="type.display" color="ink"
+                          text t("pricing_subhead") color="ink-muted"
+
+                        row flex-direction=(isWide ? "row" : "column") gap="space.lg" width="100%" align-items="stretch"
+                          column flex=1 background-color="surface" border-radius="radius.md" padding="space.lg" gap="space.md" box-sizing="border-box"
+                            column gap="space.xs"
+                              text t("lite_name") role="heading" aria-level=2 font="type.heading" color="ink"
+                              text t("lite_price") font="type.heading" color="ink" font-variant-numeric="tabular-nums"
+                            column gap="space.xs" flex=1
+                              text t("lite_1") color="ink-muted" font="type.small"
+                              text t("lite_2") color="ink-muted" font="type.small"
+                              text t("lite_3") color="ink-muted" font="type.small"
+                            button press=chooseWebPlan("lite") class=SurfaceSecondaryButton width="100%" testId="choose-lite"
+                              text t("lite_cta")
+
+                          column flex=1 background-color="surface" border-radius="radius.md" padding="space.lg" gap="space.md" box-sizing="border-box"
+                            column gap="space.xs"
+                              text t("factory_name") role="heading" aria-level=2 font="type.heading" color="ink"
+                              text t("factory_price") font="type.heading" color="ink" font-variant-numeric="tabular-nums"
+                            column gap="space.xs" flex=1
+                              text t("factory_1") color="ink-muted" font="type.small"
+                              text t("factory_2") color="ink-muted" font="type.small"
+                              text t("factory_3") color="ink-muted" font="type.small"
+                              text t("factory_4") color="ink-muted" font="type.small"
+                            button press=chooseWebPlan("factory") class=AccentButton width="100%" testId="choose-factory"
+                              text t("factory_cta")
+
+                        if billingMessage != ""
+                          text billingMessage color="ink-muted" font="type.small" testId="pricing-billing-msg"
+
+                  // 6. PLAN & ACCOUNT TAB (/dashboard/billing — Money place #2 + Honest @exact/purchases & web checkout)
+                  else if e.name == "plan"
+                    column align-items="center" width="100%" padding="16px 24px 48px" box-sizing="border-box"
+                      column width="100%" max-width=560 gap="space.xl"
+                        column gap="space.md" width="100%"
+                          text (effectivePlan == "factory" ? t("current_plan_factory") : effectivePlan == "lite" ? t("current_plan_lite") : t("current_plan_free")) role="heading" aria-level=2 font="type.heading" color="ink" testId="current-plan"
+
+                          if isNative
+                            column gap="space.sm" width="100%"
+                              row class=HairlineRow align-items="center" gap="space.sm" flex-wrap="wrap"
+                                column flex=1 min-width=140 gap="space.xs"
+                                  text t("lite_name") font-weight=600 color="ink"
+                                  text t("lite_1") color="ink-muted" font="type.small"
+                                text storePrice(storeItems, "studio.lite.monthly", t("lite_price")) font-weight=600 color="ink" font-variant-numeric="tabular-nums"
+                                button press=buyNativePlan("studio.lite.monthly") disabled=(not storeStatus.available or not storeStatus.canMakePayments) class=QuietButton testId="native-buy-lite"
+                                  text t("lite_cta")
+                              row class=HairlineRow align-items="center" gap="space.sm" flex-wrap="wrap"
+                                column flex=1 min-width=140 gap="space.xs"
+                                  text t("factory_name") font-weight=600 color="ink"
+                                  text t("factory_2") color="ink-muted" font="type.small"
+                                text storePrice(storeItems, "studio.factory.monthly", t("factory_price")) font-weight=600 color="ink" font-variant-numeric="tabular-nums"
+                                button press=buyNativePlan("studio.factory.monthly") disabled=(not storeStatus.available or not storeStatus.canMakePayments) class=AccentButton testId="native-buy-factory"
+                                  text t("factory_cta")
+                              button press=doRestorePurchases class=TextLinkButton testId="restore-purchases-btn"
+                                text t("restore_purchases")
+                              if restoreMessage != ""
+                                text restoreMessage color="ink-muted" font="type.small" testId="restore-msg"
+                          else
+                            column gap="space.sm" width="100%"
+                              row class=HairlineRow align-items="center" gap="space.sm" flex-wrap="wrap"
+                                column flex=1 min-width=140 gap="space.xs"
+                                  text t("lite_name") font-weight=600 color="ink"
+                                  text t("lite_1") color="ink-muted" font="type.small"
+                                text t("lite_price") font-weight=600 color="ink" font-variant-numeric="tabular-nums"
+                                button press=chooseWebPlan("lite") class=QuietButton testId="plan-lite-btn"
+                                  text t("lite_cta")
+                              row class=HairlineRow align-items="center" gap="space.sm" flex-wrap="wrap"
+                                column flex=1 min-width=140 gap="space.xs"
+                                  text t("factory_name") font-weight=600 color="ink"
+                                  text t("factory_2") color="ink-muted" font="type.small"
+                                text t("factory_price") font-weight=600 color="ink" font-variant-numeric="tabular-nums"
+                                button press=chooseWebPlan("factory") class=AccentButton testId="plan-factory-btn"
+                                  text t("factory_cta")
+                              if billing.managedOnWeb
+                                button press=openWebPortal class=TextLinkButton
+                                  text t("manage_billing")
+                              button press=doRestorePurchases class=TextLinkButton testId="restore-purchases-btn"
+                                text t("restore_purchases")
+                              if restoreMessage != ""
+                                text restoreMessage color="ink-muted" font="type.small" testId="restore-msg"
+
+                          if billingMessage != ""
+                            text billingMessage color="ink-muted" font="type.small" testId="plan-billing-msg"
+
+                        // Account Section
+                        column gap="space.md" width="100%"
+                          text t("account_heading") role="heading" aria-level=2 font="type.heading" color="ink"
+                          if signedIn
+                            row align-items="center" gap="space.md"
+                              text t("signed_in_as", name=accountName) color="ink-muted" flex=1
+                              button press=doSignOut class=QuietButton testId="sign-out-btn"
+                                text t("sign_out")
+                          else
+                            column gap="space.sm" width="100%"
+                              input type="text" value=usernameDraft input=setUsername placeholder=t("username_label") aria-label=t("username_label") class=FieldInput testId="auth-username"
+                              input type="password" value=passwordDraft input=setPassword placeholder=t("password_label") aria-label=t("password_label") class=FieldInput testId="auth-password"
+                              row gap="space.sm" align-items="center"
+                                button press=submitPasswordAuth disabled=pending(changedSession) class=QuietButton testId="auth-submit"
+                                  text (creatingAccount ? t("create_account") : t("sign_in"))
+                                button press=toggleAuthMode class=TextLinkButton testId="auth-toggle"
+                                  text (creatingAccount ? t("sign_in") : t("create_account"))
+                              if googleAvailable
+                                button press=startGoogle class=QuietButton
+                                  text t("continue_google")
+                              if authError != ""
+                                text authError color="danger" font="type.small" testId="auth-error"
+
+                  // 7. QUIET /developers ROUTE (Linked only from web footer)
+                  else if e.name == "developers"
+                    column align-items="center" width="100%" padding="32px 24px 48px" box-sizing="border-box"
+                      column width="100%" max-width=640 gap="space.lg"
+                        column gap="space.xs"
+                          text t("dev_heading") role="heading" aria-level=1 font="type.heading" color="ink"
+                          text t("dev_subhead") color="ink-muted"
+                        column class=HairlineRow gap="space.xs"
+                          text t("dev_rest_title") font-weight=600 color="ink"
+                          text t("dev_rest_body") color="ink-muted" font="type.small"
+                        column class=HairlineRow gap="space.xs"
+                          text t("dev_cli_title") font-weight=600 color="ink"
+                          text t("dev_cli_body") color="ink-muted" font="type.small"
+                        column class=HairlineRow gap="space.xs"
+                          text t("dev_plugins_title") font-weight=600 color="ink"
+                          text t("dev_plugins_body") color="ink-muted" font="type.small"
+                        button press=openApiKeys class=QuietButton testId="dev-keys-btn"
+                          text t("dev_keys_link")
+
+                  // 8. API KEYS (/dashboard/api-keys)
+                  else if e.name == "apiKeys"
+                    column align-items="center" width="100%" padding="24px" box-sizing="border-box"
+                      column width="100%" max-width=560 gap="space.md"
+                        if not signedIn
+                          button press=openPlan class=AccentButton
+                            text t("sign_in")
+                        else
+                          row gap="space.sm" width="100%"
+                            input type="text" value=newKeyName input=setNewKeyName placeholder=t("key_name_placeholder") aria-label=t("key_name_placeholder") class=FieldInput
+                            button press=submitCreateKey class=AccentButton
+                              text t("create_key")
+                          if createdKeyValue != ""
+                            text createdKeyValue font="type.mono" color="ink"
+                          for conn in creds.connections key=conn.id
+                            row class=HairlineRow align-items="center" gap="space.sm"
+                              text conn.name color="ink" flex=1
+                              button press=revokeKey(conn.id) class=TextLinkButton
+                                text t("revoke_key")
+
+                  // 9. MCP OAUTH CONSENT (/consent)
+                  else if e.name == "consent"
+                    column align-items="center" width="100%" padding="32px 24px" box-sizing="border-box"
+                      column width="100%" max-width=440 gap="space.md"
+                        if not signedIn
+                          button press=openPlan class=AccentButton
+                            text t("sign_in")
+                        else
+                          text consentInfo.client font-weight=600 color="ink"
+                          row gap="space.sm"
+                            button press=decideConsent("approve") class=AccentButton
+                              text t("consent_approve")
+                            button press=decideConsent("deny") class=QuietButton
+                              text t("consent_deny")
+
+      // --- CANONICAL IN-FLOW NATIVE ROOT TABLIST (NEVER appearance="none", NEVER position="absolute") ---
+      row role="tablist" accent-color="accent" display=(hideTabs ? "none" : "flex") testId="root-tabs"
+        button role="tab" aria-controls="panel-create" aria-selected=(nav.tab == "create") press=pick("create") flex=1 testId="tab-create"
+          image "symbol:sparkles"
+          text t("tab_create")
+        button role="tab" aria-controls="panel-apps" aria-selected=(nav.tab == "apps") press=pick("apps") flex=1 testId="tab-apps"
+          image "symbol:layers"
+          text t("tab_apps")
+        button role="tab" aria-controls="panel-plan" aria-selected=(nav.tab == "plan") press=pick("plan") flex=1 testId="tab-plan"
+          image "symbol:person"
+          text t("tab_plan")

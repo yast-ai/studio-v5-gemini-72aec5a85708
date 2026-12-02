@@ -1,0 +1,33 @@
+[package]
+name = "install-lab-signing"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["rlib", "staticlib"]
+
+[dependencies]
+async-trait = "0.1"
+http = "1"
+apple-codesign-quick = "0.1.0"
+base64 = "0.22"
+futures-util = "0.3"
+idevice = { git = "https://github.com/jkcoxson/idevice", rev = "26a28f6a46b5d85a28043c2e62febfa394c8b0a6", default-features = false, features = ["afc", "installation_proxy", "remote_pairing", "rsd", "tcp", "tunnel_tcp_stack", "usbmuxd", "rustls", "ring"] }
+isideload = { git = "https://github.com/nab138/isideload", rev = "326e56229d0727cb6e7b34c8cf03e37e2cd3e17d", default-features = false, features = ["install", "tokio-mt"] }
+plist = "1"
+reqwest = { version = "0.13", default-features = false }
+reqwest-middleware = "0.5"
+rootcause = "0.12"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"
+tokio = { version = "1", features = ["rt", "net", "process", "sync", "time", "macros"] }
+tokio-tungstenite = { version = "0.29", features = ["rustls-tls-webpki-roots"] }
+url = "2"
+walkdir = "2"
+zeroize = { version = "1", features = ["serde"] }
+zip = { version = "8.3", default-features = false, features = ["deflate"] }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+security-framework = "3.7"
