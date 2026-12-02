@@ -53,7 +53,7 @@
         },
         {
           "script": {
-            "src": "/assets/platform-web.js?v=3",
+            "src": "/assets/platform-web.js?v=4",
             "defer": true
           }
         }

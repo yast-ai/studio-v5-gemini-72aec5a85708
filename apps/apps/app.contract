@@ -302,7 +302,7 @@ component App
   derive isWide = viewport.width >= 760
   derive activeCreationId = route.name == "creation" ? route.params.id : ""
   derive activeShareSlug = route.name == "share" ? route.params.slug : ""
-  derive hideTabs = not isNative and (route.name == "create" or route.name == "share" or route.name == "pricing" or route.name == "developers" or route.name == "apiKeys" or route.name == "consent")
+  derive hideTabs = not isNative and (route.name == "create" or route.name == "creation" or route.name == "share" or route.name == "pricing" or route.name == "developers" or route.name == "apiKeys" or route.name == "consent")
   derive ready = live.status == "open" or live.status == "ready"
 
   // Live Convex resources
@@ -761,7 +761,6 @@ component App
 
                         if not isNative
                           row gap="space.md" padding="32px 0 0" align-items="center" flex-wrap="wrap"
-                            text t("quiet_pricing") color="ink-muted" font="type.small" flex=1
                             button press=openDevelopers class=TextLinkButton testId="footer-developers"
                               text t("nav_developers")
                             button press=openPlan class=TextLinkButton testId="footer-account"

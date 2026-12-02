@@ -1,12 +1,17 @@
-// Sync root --accent custom property with app.forma for diagnostics and accessibility tools.
+// Sync root theme custom properties with app.forma for diagnostics, sidebar harmony, and accessibility tools.
 (() => {
-  const syncAccent = () => {
+  const syncTheme = () => {
     const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    document.documentElement.style.setProperty('--accent', dark ? '#C5482E' : '#C84B31');
+    const s = document.documentElement.style;
+    s.setProperty('--accent', dark ? '#C5482E' : '#C84B31');
+    s.setProperty('--exact-background', dark ? '#151413' : '#FAF8F4');
+    s.setProperty('--exact-secondary-background', dark ? '#1F1D1B' : '#F2EFE9');
+    s.setProperty('--exact-apple-secondary-background', dark ? '#1F1D1B' : '#F2EFE9');
+    s.setProperty('--exact-separator', dark ? '#2F2C28' : '#E3DDD4');
   };
-  syncAccent();
+  syncTheme();
   if (window.matchMedia) {
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', syncAccent);
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', syncTheme);
   }
 })();
 
